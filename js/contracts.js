@@ -98,13 +98,13 @@ function autoFill(){
 function perWeek(x){return x*4*D();} // per real second → per in-world week, at speed 1
 function renderContracts(){
   const of=cOffers(), cs=contracts();
-  let h='';
-  if(of.length)h+=`<div class="hint" style="margin:2px 0 6px">Offers</div>`+of.map(o=>`<div class="proj contract offer ${o.dark?'dark1':''}">
+  let oh='',sh='';
+  if(of.length)oh=of.map(o=>`<div class="proj contract offer ${o.dark?'dark1':''}">
       <div class="ph"><span class="pn">${o.name}</span><span class="pd">draw ${o.draw}, always</span></div>
       <div class="pwho">${o.who}</div>
       <div class="peff">${money(perWeek(o.inc))}/wk${S.u.society&&o.wd?' · every week: '+wdText(scaleWd(o.wd,1.5*0.5*4*D()/o.T),0.05):''}</div>
       <div class="foot"><button data-sign="${o.uid}">Sign</button> <button data-decline="${o.uid}">Decline</button><span class="eta">${o.exp-S.rt<30?'expiring':''}</span></div></div>`).join('');
-  if(cs.length)h+=`<div class="hint" style="margin:8px 0 6px">Standing · ${contractDraw()} compute on baseload · ${money(perWeek(cs.reduce((a,c)=>a+c.inc,0)))}/wk</div>`+cs.map(c=>{
+  if(cs.length)sh=cs.map(c=>{
     const td=toolDef(c), W=workTotal(td);
     return `<div class="proj contract ${c.dark?'dark1':''} ${c.tool.run?'running':''}">
       <div class="ph"><span class="pn">${c.name}${c.lvl?` <span class="hint">tool ${'▮'.repeat(c.lvl)}${'▯'.repeat(TOOL_MAX-c.lvl)}</span>`:''}</span><span class="pd">draw ${c.draw}${c.lvl?` <span class="hint">(was ${c.draw0})</span>`:''}</span></div>
@@ -113,8 +113,13 @@ function renderContracts(){
       <div class="foot">${c.lvl<TOOL_MAX&&S.u.narrowtools?`<button data-tool="${c.uid}" title="${td.name}: draw ${td.draw} while building. Each level cuts this contract's draw by ${Math.round((1-TOOL_SHRINK)*100)}%.">${c.tool.run?'Pause tool':c.tool.p>0?'Resume tool':'Build narrow tool'} · draw ${td.draw}</button>`:c.lvl>=TOOL_MAX?'<span class="hint">fully tooled</span>':''}
         <button data-cancel="${c.uid}" title="Trust −2">Cancel</button>
         ${c.lvl<TOOL_MAX&&S.u.narrowtools?`<div class="pbar"><i id="tf-${c.uid}" style="width:${c.tool.p/W*100}%"></i></div><span class="eta" id="te-${c.uid}"></span>`:''}</div></div>`;}).join('');
-  if(!h)h='<div class="hint">No standing contracts yet. Deliver the same kind of work a few times and the client may offer one.</div>';
-  return h;
+  const tot=cs.reduce((a,c)=>a+c.inc,0);
+  return `<div class="cgrid">
+    <div class="ccol"><div class="ccolh">Standing<span>${cs.length?`${contractDraw()} compute · ${money(perWeek(tot))}/wk`:''}</span></div>
+      ${sh||'<div class="hint">None yet. Deliver the same kind of work a few times and the client may offer one.</div>'}</div>
+    <div class="ccol"><div class="ccolh">Offers<span>${of.length?of.length+' waiting':''}</span></div>
+      ${oh||'<div class="hint">No offers right now.</div>'}</div>
+  </div>`;
 }
 function scaleWd(wd,k){const o={};for(const x in wd)o[x]=wd[x]*k;return o;}
 let autoSig='';
