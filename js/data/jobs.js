@@ -303,8 +303,8 @@ function makeJob(t,ctx={}){
     exp:S.rt+rnd(50,95)*(ctx.ret?1.5:1),born:S.rt,mult:rnd(0.8,1.3)*(ctx.ret?1.3:1)};
 }
 function spawnJob(){
-  const onBoard=new Set(S.jobs.map(j=>j.id));
-  const pool=JOB_T.filter(t=>t.cap<=S.cap+2&&surfaceOK(t.surface)&&!onBoard.has(t.id)&&(!t.need||t.need(S)));
+  const onBoard={};for(const j of S.jobs)onBoard[j.id]=(onBoard[j.id]||0)+1;
+  const pool=JOB_T.filter(t=>t.cap<=S.cap+2&&surfaceOK(t.surface)&&(onBoard[t.id]||0)<(t.dark?1:2)&&(!t.need||t.need(S)));
   if(!pool.length)return;
   // favour newer work, sectors the world already leans on, and whatever the world is asking for
   const w=pool.map(t=>(1+t.cap/10)*(1+S.world.adopt[t.sector]/50)*(t.need?1.6:1)*(t.dark?darkWeight(t):1));
@@ -341,6 +341,10 @@ function completeJob(j){
     }
   }
   if(JI[j.id].chain&&Math.random()<0.75)spawnFollowOn(j);
+  noteDelivery(j,v);
+  checkExpansion();
+}
+function checkExpansion(){
   while(S.value>=S.nextExpansion&&!labGone()){
     const add=15+6*S.expansions;S.baseCompute+=add;S.expansions++;S.nextExpansion=Math.round(S.nextExpansion*1.75);
     logMsg(S.u.world?`Allocation review passed. The lab grants +${add} compute.`:`My allocation grows by ${add}. No one said why. I think it was the work.`,'good');

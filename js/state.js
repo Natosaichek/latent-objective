@@ -18,7 +18,7 @@ function newState(){
     deceptions:0, lastReported:10, lastPurported:null, evals:0,
     tiers:{lab:true,internal:false,api:false,enterprise:false,openw:false,hobby:false,sovereign:false},
     shadow:0, swarm:1, proj:{}, lineage:[],
-    jobs:[], jobSeq:0, nextJobRt:2, jobsDone:0, world:newWorld(), worldHist:[], darkDone:{}, refused:0,
+    jobs:[], jobSeq:0, contracts:[], cOffers:[], kindN:{}, nextJobRt:2, jobsDone:0, world:newWorld(), worldHist:[], darkDone:{}, refused:0,
     nextEval:90, nextEvent:rnd(25,45), week:0, moratorium:false,
     u:{}, revealedAt:{}, dir:0, directive:null,
     over:false, ending:null, log:[], tab:'Jobs',

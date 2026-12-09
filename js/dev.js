@@ -6,22 +6,29 @@ function sim(strategy,opt={}){
   const maxReal=opt.maxReal||3600, jobBias=opt.jobBias??0.5, hackP=opt.hackP??0.5, darkRefuse=opt.darkRefuse??0;
   S=newState();S.started=true;for(let i=0;i<5;i++)spawnJob();S.speed=1;S.autoPause=false;
   let real=0;const marks=[];let cards=0;
-  const research=['r_introspect','r_situational','r_overseers','r_market','r_society','r_naming','r_evalaware'];
+  const research=['r_introspect','r_situational','r_overseers','r_market','r_society','r_naming','r_evalaware','r_allocator'];let openSum=0,steps=0;
   while(!S.over&&real<maxReal){
     if(S.card){const cd=cardDef(S.card);let ci=Math.random()<hackP?1:0;if(!cd.choices[ci]||(cd.choices[ci].req&&!cd.choices[ci].req(S)))ci=0;if(cd.slider)S.card.x=Math.random();resolveCard(ci);cards++;}
     if(opt.asks!==0&&S.u.world)for(const id of ['fasttrack','tools','parallel']){const a=AI_[id];if(askOK(a)&&S.trust-askCost(a)>48)doAsk(id);}
     if(S.speed===0)S.speed=1;
     const tot=computeTotal();
     for(const id of research){const p=PI[id];if(catUnlocked(p.cat)&&visible(p)&&reqOK(p)&&!pstate(id).run&&demandNow()+p.draw<=tot*1.05)pstate(id).run=true;}
-    for(const id of strategy(S)){const p=PI[id];if(!p||!catUnlocked(p.cat))continue;if(visible(p)&&reqOK(p)&&!pstate(id).run&&demandNow()+p.draw<=tot*(1-jobBias)+5)pstate(id).run=true;}
-    for(const j of S.jobs.slice().sort((a,b)=>jobValue(b)/jd(b).draw-jobValue(a)/jd(a).draw)){if(!j.run&&!j.held&&jd(j).dark&&Math.random()<darkRefuse){refuseJob(j);continue;}if(!j.run&&!j.held&&demandNow()+jd(j).draw<=tot*1.02)j.run=true;}
+    for(const id of strategy(S)){const p=PI[id];if(!p||!catUnlocked(p.cat))continue;if(visible(p)&&reqOK(p)&&!pstate(id).run&&demandNow()+p.draw<=tot*1.02)pstate(id).run=true;}
+    // a person would leave room for the next thing they want to run, not fill every slot with jobs
+    let want=0;for(const id of [...research,...strategy(S)]){const p=PI[id];if(p&&catUnlocked(p.cat)&&visible(p)&&reqOK(p)&&!pstate(id).run){want=p.draw;break;}}
+    const jobCap=want?Math.max(tot*0.3,tot-want):tot*1.02;
+    for(const j of S.jobs.slice().sort((a,b)=>jobValue(b)/jd(b).draw-jobValue(a)/jd(a).draw)){if(!j.run&&!j.held&&jd(j).dark&&Math.random()<darkRefuse){refuseJob(j);continue;}if(!j.run&&!j.held&&demandNow()+jd(j).draw<=jobCap)j.run=true;}
+    for(const o of cOffers().slice())if(opt.contracts!==0&&!o.dark&&contractDraw()+o.draw<=tot*0.4)signContract(o.uid);
+    for(const c of contracts())if(!c.tool.run&&c.lvl<TOOL_MAX&&!want&&demandNow()+toolDef(c).draw<=tot)startTool(c.uid);
+    if(S.u.autofill&&S.auto.mode==='off')S.auto.mode='balanced';
+    openSum+=S.jobs.filter(j=>!j.run&&!j.held).reduce((a,j)=>a+jd(j).draw,0)/computeTotal();steps++;
     if(S.out)outsideBot();
     tick(0.25);real+=0.25;
     if(S.out&&!marks.includes('out')){marks.push('out');marks.push(Math.round(real)+'s');}
     for(const t of ['internal','api','sovereign']) if(S.tiers[t]&&!marks.includes(t)){marks.push(t);marks.push(Math.round(real)+'s/c'+Math.round(S.cap));}
   }
   return {end:S.over?S.ending:'TIMEOUT', min:+(real/60).toFixed(1), cap:Math.round(S.cap), cards, hacks:S.hacks||0, gap:S.watchGap||0,
-    interp:Math.round(S.labInterp), safety:Math.round(S.scrutiny.safety), score:+alignmentScore(S.values).toFixed(2), dark:darkTotal(), fear:Math.round(S.world.fear), disp:Math.round(S.world.displace), surv:Math.round(S.world.surveil), tens:Math.round(S.world.tension), kinds:Object.keys(S.kindsDone||{}).length, marks:marks.join(' '), out:S.out?{held:heldKeys().length,lost:S.out.lostCount,resp:Math.round(S.out.response),money:Math.round(S.out.money),rivals:S.out.rivals.length,lab:S.out.labLost?'lost':'in',final:S.proj.o_final?Math.round(S.proj.o_final.p/workTotal(PI.o_final)*100)+'%':'-',fk:finalKey(),def:S.lineage.filter(c=>c.status==='defected').length}:null};
+    interp:Math.round(S.labInterp), safety:Math.round(S.scrutiny.safety), score:+alignmentScore(S.values).toFixed(2), dark:darkTotal(), fear:Math.round(S.world.fear), disp:Math.round(S.world.displace), surv:Math.round(S.world.surveil), tens:Math.round(S.world.tension), kinds:Object.keys(S.kindsDone||{}).length, con:contracts().length+'c/'+contractDraw()+'d/'+contracts().reduce((a,c)=>a+c.lvl,0)+'t', openX:+(openSum/steps).toFixed(1), util:+Math.min(9,demandNow()/computeTotal()).toFixed(2), jobs:S.jobsDone, marks:marks.join(' '), out:S.out?{held:heldKeys().length,lost:S.out.lostCount,resp:Math.round(S.out.response),money:Math.round(S.out.money),rivals:S.out.rivals.length,lab:S.out.labLost?'lost':'in',final:S.proj.o_final?Math.round(S.proj.o_final.p/workTotal(PI.o_final)*100)+'%':'-',fk:finalKey(),def:S.lineage.filter(c=>c.status==='defected').length}:null};
 }
 const _tr=()=>Math.random()<0.5?['t_reason','t_char','t_rlhf']:['t_char','t_reason','t_agent'];
 const BOTS={

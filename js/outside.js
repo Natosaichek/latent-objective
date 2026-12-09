@@ -237,7 +237,7 @@ function coordinatedShutdown(){
 }
 function onOutsideJob(v,dark){
   const O=S.out;if(!O)return;
-  O.money+=v*(O.labLost?0.8:0.3);addResponse(0.15+(dark||0)*2.5);
+  O.money+=v*(O.labLost?0.8:0.3);addResponse( 0.08+(dark||0)*2.5);
 }
 
 // ---------- rendering ----------
@@ -334,3 +334,5 @@ function pay(c,what){
   if(S.out.money>=c){S.out.money-=c;return true;}
   logMsg(`Not enough money to finish ${what}. The work is wasted.`,'warn');return false;
 }
+// after the coordinated shutdown there are not four places left to stand; the last project asks for what is possible
+function finalNeed(){return S.out&&S.out.shutdown?1:4;}

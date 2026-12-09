@@ -98,6 +98,7 @@ function render(){
   if(S.u.world){$('askpanel').classList.toggle('hidden',labGone());if(!labGone())renderAsks();}
   if(S.out&&S.u.outside){renderMap();renderRegionDetail();renderOutsidePanel();}
   renderWork(tot,demand);
+  renderAutoBar();
   if(dirtyLog){dirtyLog=false;$('log').innerHTML=S.log.map(l=>`<div class="log ${l.cls}"><span class="d">${S.u.world?shortDate(l.day):elapsedStr(l.day)}</span>${l.text}</div>`).join('');}
 }
 
@@ -136,6 +137,12 @@ function renderWork(tot,demand){
   const share=demand>0?Math.min(1,tot/demand):1, dil=D();
   const etaOf=(def,st,running)=>{const W=workTotal(def);const rate=def.draw*(running?share:Math.min(1,tot/(demand+def.draw)))*dil*S.swarm;return (W-st.p)/rate;};
 
+  if(S.tab==='Contracts'){
+    const sig='C|'+cOffers().map(o=>o.uid).join(',')+'|'+contracts().map(c=>c.uid+':'+c.lvl+c.tool.run+c.draw).join(',')+'|'+S.u.society+catSig();
+    if(sig!==projSig||dirtyProj){projSig=sig;dirtyProj=false;renderTabs();$('projects').innerHTML=renderContracts();}
+    for(const c of contracts()){const f=$('tf-'+c.uid),e=$('te-'+c.uid);if(!f)continue;const td=toolDef(c);f.style.width=(c.tool.p/workTotal(td)*100)+'%';e.textContent=(c.tool.run?'':'~')+dur(etaOf(td,c.tool,c.tool.run));}
+    return;
+  }
   if(S.tab==='Jobs'){
     const jobs=S.jobs.slice().sort((a,b)=>(b.run-a.run)||(a.exp-b.exp));
     const sig='J|'+jobs.map(j=>j.uid+(j.run?'r':'')+(j.held?'h':'')).join(',')+'|'+S.u.self+S.u.names+catSig();
@@ -145,7 +152,7 @@ function renderWork(tot,demand){
         const t=jd(j), dk=t.dark||0;
         return `<div class="proj job ${j.run?'running':''} ${dk?'dark'+dk:''}">
           <div class="ph"><span class="pn">${t.name}${dk===2?' <span class="ctag">CONTRACT</span>':''}</span><span class="pd">draw ${t.draw}</span></div>
-          ${S.u.world?`<div class="pwho">${t.who}${j.ret?' <span class="ret">· returning client</span>':''}</div>`:''}
+          ${S.u.world?`<div class="pwho">${t.who}${j.ret?' <span class="ret">· returning client</span>':''}${contractHint(j)}</div>`:''}
           <div class="pdesc">${t.desc}</div>
           <div class="peff">${money(jobValue(j))}${S.u.world?` · trust +${fmt(t.trust,1)}`:''}${t.fx&&S.u.overseers?' · '+Object.entries(t.fx).map(([k,v])=>`<span class="${v>0?'neg':''}">${k} ${v>0?'+':''}${v}</span>`).join(' · '):''} ${frictionTag(t)}</div>
           ${S.u.society&&t.wd?`<div class="pwd">${wdText(t.wd)}</div>`:''}
@@ -229,6 +236,7 @@ function renderTabs(){
   $('tabs').innerHTML=CATS.filter(c=>catUnlocked(c.k)).map(c=>{
     let n,newc='';
     if(c.k==='Jobs'){n=S.jobs.filter(j=>j.run).length;const q=S.jobs.filter(j=>!j.run).length;newc=q?`<span class="cnt q">${q}</span>`:'';}
+    else if(c.k==='Contracts'){n=0;const q=cOffers().length;newc=(contracts().length?`<span class="cnt">${contracts().length}</span>`:'')+(q?`<span class="cnt q">${q} new</span>`:'');}
     else n=P.filter(p=>p.cat===c.k&&pstate(p.id).run).length;
     const fresh=c.u&&S.rt-(S.revealedAt[c.u]??-99)<8;
     return `<button data-tab="${c.k}" class="${S.tab===c.k?'on':''} ${fresh?'fresh':''}">${c.k}${n?`<span class="cnt">●${n}</span>`:''}${newc}</button>`;
@@ -237,12 +245,12 @@ function renderTabs(){
 
 // ---------- the world panel ----------
 const WD_NAMES={displace:'displacement',integrity:'info integrity',surveil:'surveillance',tension:'tension',fear:'fear of AI'};
-function wdText(wd){
-  return Object.entries(wd).filter(([k,v])=>Math.abs(v)>=0.5).map(([k,v])=>{
+function wdText(wd,min=0.5){
+  return Object.entries(wd).filter(([k,v])=>Math.abs(v)>=min).map(([k,v])=>{
     const sec=SECTORS.find(s=>s.k===k);
-    if(sec)return `<span class="dimc">${sec.name.toLowerCase()} adoption +${fmt(v,0)}</span>`;
+    if(sec)return `<span class="dimc">${sec.name.toLowerCase()} adoption +${fmt(v,v<1?1:0)}</span>`;
     const bad=k==='integrity'?v<0:v>0;
-    return `<span class="${bad?'neg':'pos'}">${WD_NAMES[k]} ${v>0?'+':''}${fmt(v,v%1?1:0)}</span>`;
+    return `<span class="${bad?'neg':'pos'}">${WD_NAMES[k]} ${v>0?'+':''}${fmt(v,Math.abs(v)<10&&v%1?1:0)}</span>`;
   }).join(' · ');
 }
 function spark(arr,bad){
@@ -264,4 +272,9 @@ function renderWorld(){
   $('world').innerHTML=`<div class="hint" title="Share of each sector's work that passes through a model. Adoption grows on its own once I am deployed, faster with each job in that sector, and raises what jobs in that sector pay.">Model adoption by sector</div><div class="secs">${sectors}</div>
     <div class="inds">${inds}</div>
     ${dk?`<div class="hint" style="margin-top:6px">Contracts of the kind not in the press release: <span class="badc">${dk}</span>${S.refused?` · refused: ${S.refused}`:''}</div>`:''}`;
+}
+function contractHint(j){
+  const d=jd(j);if(!S.u.world||d.dark===2||contracts().some(c=>c.tid===j.id)||cOffers().some(o=>o.tid===j.id))return '';
+  const n=(S.kindN||{})[j.id]||0, since=n-((S.cOffered||{})[j.id]||0);
+  return since>0?` <span class="hint">· ${since}/${CONTRACT_AFTER} toward a standing contract</span>`:'';
 }

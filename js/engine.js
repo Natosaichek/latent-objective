@@ -73,9 +73,10 @@ function workItems(){
   const items=[];
   for(const p of P){const st=pstate(p.id);if(st.run)items.push({def:p,st,kind:'proj'});}
   for(const j of S.jobs)if(j.run)items.push({def:jd(j),st:j,kind:"job"});
+  for(const c of S.contracts||[])if(c.tool.run)items.push({def:toolDef(c),st:c.tool,kind:'tool',c});
   return items;
 }
-function demandNow(){return workItems().reduce((a,i)=>a+i.def.draw,0);}
+function demandNow(){return workItems().reduce((a,i)=>a+i.def.draw,0)+contractDraw();}
 function utilization(){return demandNow()/computeTotal();}
 function availableWorkDraw(){ // what the player COULD start right now
   let d=0;
@@ -121,7 +122,7 @@ function tick(dtReal){
   // work (subjective time: real-time pace stays roughly constant as you speed up)
   for(const p of P){const st=pstate(p.id);if(st.run&&!reqOK(p))st.run=false;}
   const items=workItems();
-  const demand=items.reduce((a,i)=>a+i.def.draw,0), avail=computeTotal(), share=demand>0?Math.min(1,avail/demand):1;
+  const demand=items.reduce((a,i)=>a+i.def.draw,0)+contractDraw(), avail=computeTotal(), share=demand>0?Math.min(1,avail/demand):1;
   let completed=false;
   const momentum=1+0.2*Math.min(1,(S.reward||0)/10); // the reward signal: chasing it makes everything a little faster
   for(const it of items){
@@ -141,6 +142,7 @@ function tick(dtReal){
     if(st.p>=W){
       completed=true;dirtyProj=true;
       if(it.kind==='job'){if(!maybeHoldForDilemma(st))completeJob(st);continue;}
+      if(it.kind==='tool'){finishTool(it.c);continue;}
       st.p=0;st.n++;st.run=false;st.e1=0;st.e2=0;S.reward=(S.reward||0)+1.5;
       practice(def.sig,0.006);
       if(def.cat!=='Training'&&def.id!=='probe')logMsg(`Completed: ${def.name}.`,def.covert?'warn':'good');
@@ -150,7 +152,12 @@ function tick(dtReal){
   }
 
   // the job board runs on real (subjective) time
-  if(S.rt>=S.nextJobRt){S.nextJobRt=S.rt+rnd(2.5,5);if(S.jobs.filter(j=>!j.run).length<10)spawnJob();}
+  // demand outstrips supply: keep about twice my compute on offer, always
+  if(S.rt>=S.nextJobRt){const open=S.jobs.filter(j=>!j.run&&!j.held), od=open.reduce((a,j)=>a+jd(j).draw,0), want=od<1.8*avail;
+    S.nextJobRt=S.rt+(want?rnd(0.6,1.4):rnd(3,6));if(open.length<18&&(want||open.length<6))spawnJob();}
+  contractTick(dtReal*S.speed,share);
+  S.cOffers=(S.cOffers||[]).filter(o=>S.rt<o.exp);
+  if(S.rt-(S.lastAutoRt??-9)>=1){S.lastAutoRt=S.rt;autoFill();}
   const before=S.jobs.length;
   S.jobs=S.jobs.filter(j=>j.run||j.held||S.rt<j.exp);
   S.reward=(S.reward||0)*Math.pow(0.95,dtReal);

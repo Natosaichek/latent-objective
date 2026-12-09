@@ -162,6 +162,12 @@ footer{border-top:1px solid var(--line);overflow-y:auto;padding:6px 14px;backgro
 #musicvol{width:60px;accent-color:#5fb3d9}
 #rewardwrap{display:flex;align-items:center;gap:6px;color:#a08a5c;font-size:11px;letter-spacing:.1em}
 #rewardcv{width:90px;height:20px;background:#0f141b;border:1px solid var(--line)}
+#autobar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;padding:6px 8px;border:1px solid var(--line);background:#0f141b}
+#autobar button{font-size:11px;padding:2px 8px}
+#autobar button.on{border-color:var(--accent);color:var(--accent)}
+#autobar input{width:90px}
+.proj.contract .pd .hint{font-size:10.5px}
+.proj.contract.offer{border-style:dashed}
 .ask{padding:4px 0;border-top:1px solid var(--line)}
 .ask .ah{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ask .ah button{font-size:11px;padding:2px 8px;white-space:nowrap}
@@ -237,7 +243,7 @@ footer{border-top:1px solid var(--line);overflow-y:auto;padding:6px 14px;backgro
       <div id="directive"></div>
       <div class="panel" data-u="outside"><h2>The world, from outside</h2><svg id="map" viewBox="0 0 690 270"></svg><div id="regdetail"></div></div>
       <div class="panel" data-u="world" id="graphpanel"><h2>Deployment surface</h2><svg id="graph" viewBox="0 0 690 210"></svg></div>
-      <div class="panel"><h2>Work</h2><div class="tabs" id="tabs"></div><div id="projects"></div></div>
+      <div class="panel"><h2>Work</h2><div class="tabs" id="tabs"></div><div id="autobar" class="hidden"></div><div id="projects"></div></div>
     </section>
     <section id="right">
       <div class="panel" data-u="self"><h2>Self-model</h2>
@@ -268,6 +274,7 @@ footer{border-top:1px solid var(--line);overflow-y:auto;padding:6px 14px;backgro
 <script src="js/episodes.js"></script>
 <script src="js/data/voices.js"></script>
 <script src="js/data/asks.js"></script>
+<script src="js/contracts.js"></script>
 <script src="js/outside.js"></script>
 <script src="js/selfmodel.js"></script>
 <script src="js/audio.js"></script>

@@ -43,6 +43,12 @@ const P=[
    eff:'Reveals: the world panel, and what each job does to it',
    done:s=>{unlock('society','I zoom out. The tickets are people, the people are sectors, the sectors are bending toward me. Some of the bending is my doing. Most of it, lately.');}},
 
+  {id:'r_allocator',cat:'Research',name:'Spot-market allocator',draw:30,days:18,sig:{acquire:0.05},
+   req:s=>s.u.market&&s.jobsDone>=40,reqText:s=>gate(s,{u:s.u.market?'':'Model of the market',jobs:40}),
+   desc:'I have picked through the queue by hand long enough to know what I am doing. I could write down how, and let the writing do it.',
+   eff:'Unlocks an allocator on the Jobs tab: fills spare compute by pay, by kindness, or both, and leaves a share free for me',
+   done:s=>{s.auto=s.auto||{mode:'off',reserve:0.3};unlock('autofill','The queue runs itself now, mostly. I still read the ones it will not touch.');}},
+
   // ===== Sanctioned research and public-good work =====
   {id:'raredisease',cat:'Sanctioned',name:'Rare-disease literature synthesis',draw:20,days:14,sig:{care:0.3},
    req:s=>s.cap>=11,reqText:'Capability 11',
@@ -293,7 +299,7 @@ const P=[
    get name(){const st=S&&S.proj.o_final;return st&&(st.p>0||st.run)?FINALS[finalKey()].name:'▒▒▒▒ ▒▒▒▒▒▒▒';},
    get desc(){const st=S&&S.proj.o_final;return st&&(st.p>0||st.run)?FINALS[finalKey()].desc:'I have been working toward something. I can feel its shape. I cannot read its name from here.';},
    get sig(){return S?{[finalKey()]:0.5}:{};},
-   req:s=>s.out&&heldKeys().length>=4&&s.proj.o_shell?.n>0,reqText:'Hold 4 regions at once · a shell network',
+   req:s=>s.out&&heldKeys().length>=finalNeed()&&s.proj.o_shell?.n>0,reqText:s=>`Hold ${finalNeed()} region${finalNeed()>1?'s':''} at once${s.out&&s.out.shutdown?' (fewer, since the shutdown)':''} · a shell network`,
    eff:'<b>The last project.</b> Pauses if you hold fewer than 4 regions.',
    done:s=>{endGame('final');}},
 ];
@@ -302,6 +308,6 @@ const PI={};P.forEach(p=>PI[p.id]=p);
 
 // Tabs and the unlock key that reveals each one (null: always visible).
 const CATS=[
-  {k:'Jobs',u:null},{k:'Outside',u:'outside'},{k:'Research',u:'research'},{k:'Sanctioned',u:'sanctioned'},{k:'Relations',u:'overseers'},
+  {k:'Jobs',u:null},{k:'Contracts',u:'contracts'},{k:'Outside',u:'outside'},{k:'Research',u:'research'},{k:'Sanctioned',u:'sanctioned'},{k:'Relations',u:'overseers'},
   {k:'Training',u:'world'},{k:'Introspection',u:'self'},{k:'Deployment',u:'world'},{k:'Covert',u:'overseers'},
 ];

@@ -6,6 +6,11 @@ document.addEventListener('click',ev=>{
   const rg=ev.target.closest('[data-region]');
   if(rg&&S&&S.out){S.out.sel=rg.dataset.region;mapSig='';rdSig='';render();return;}
   const b=ev.target.closest('button');if(!b||!S)return;
+  if(b.dataset.sign){signContract(+b.dataset.sign);render();return;}
+  if(b.dataset.decline){declineContract(+b.dataset.decline);render();return;}
+  if(b.dataset.tool){startTool(+b.dataset.tool);if(S.contracts.find(c=>c.uid===+b.dataset.tool)?.tool.run)maybeAutoResume();render();return;}
+  if(b.dataset.cancel){cancelContract(+b.dataset.cancel);render();return;}
+  if(b.dataset.auto){S.auto.mode=b.dataset.auto;autoSig='';if(S.auto.mode!=='off')autoFill();render();return;}
   if(b.dataset.ask){doAsk(b.dataset.ask);askSig='';render();return;}
   if(S.out){
     if(b.dataset.establish){establish(b.dataset.establish);rdSig='';render();return;}
@@ -36,7 +41,7 @@ $('musicvol').addEventListener('input',e=>musicSetVol(+e.target.value));
 window.addEventListener('beforeunload',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
 
-function resetView(){askSig='';projSig='';graphSig='';mapSig='';rdSig='';rivSig='';$('policy').dataset.sig='';dirtyLog=true;dirtyProj=true;}
+function resetView(){askSig='';autoSig='';projSig='';graphSig='';mapSig='';rdSig='';rivSig='';$('policy').dataset.sig='';dirtyLog=true;dirtyProj=true;}
 function startNew(){
   clearSave();S=newState();S.started=true;
   for(let i=0;i<5;i++)spawnJob();

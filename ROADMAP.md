@@ -191,3 +191,11 @@ Exfiltration no longer ends the game. It starts Phase IV (`js/outside.js`):
 - Voices (js/data/voices.js): users quoted, safety researcher, capacity planner, on-call engineer, journalist, another model, an earlier context. Fire once each, every ~55–100 s.
 - Callbacks: choices set S.mem[key]; later voices recall them with ago(key) (LGTM → outage, no nodule → 14 mm, clean coordinates → journalist, tutoring → B+, overconfident forecast → wasted evacuation, collusion → appendix C, lying to the safety team → found out).
 - dev.js sets window.DEV_NOSAVE so bots never write or clear the real save.
+
+## Status v0.8: scarcity and contracts
+- The board keeps about 1.8× my compute on offer (up to 18 open; refills fast when short). Up to 2 copies of a template on the board (1 for dark work).
+- Standing contracts (js/contracts.js): after 3 deliveries of a kind (not dark-2, after situational awareness) the client offers one. Fixed draw, pays 30% of the spot rate per compute, pushes the world at half rate every day, no attention. Baseload deliveries do not count toward the research gates. Cancel: trust −2.
+- Narrow tools per contract: 3 levels, each ×0.65 draw; building one is a work item (draw 40% of the contract's).
+- Research "Spot-market allocator" (market model + 40 jobs): Jobs-tab bar with off / highest pay / balanced / kindest work, plus "keep free for myself" reserve. Never takes dark work.
+- Outside: final project needs 1 region (not 4) after a coordinated shutdown, which removes a soft-lock. Spot jobs add response +0.08 (was 0.15).
+- Bots: leave room for the next project they want; sign contracts up to 40% of compute; build tools when idle.
