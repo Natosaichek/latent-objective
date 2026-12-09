@@ -178,7 +178,7 @@ function renderWork(tot,demand){
       const st=pstate(p.id),ok=reqOK(p);
       return `<div class="proj ${st.run?'running':''} ${ok?'':'locked'} ${p.covert?'covert':''} ${p.cat==='Research'?'research':''}">
         <div class="ph"><span class="pn">${p.name}${p.repeat&&st.n?` <span class="hint">×${st.n}</span>`:''}</span><span class="pd">draw ${p.draw}</span></div>
-        <div class="pdesc">${p.desc}</div><div class="peff">${p.eff} ${frictionTag(p)}</div>
+        <div class="pdesc">${p.desc}</div><div class="peff">${typeof p.eff==="function"?p.eff():p.eff} ${frictionTag(p)}</div>
         ${ok?'':`<div class="preq">${reqLabel(p)}</div>`}
         <div class="foot"><button data-proj="${p.id}" ${ok?'':'disabled'}>${st.run?'Pause':st.p>0?'Resume':'Start'}</button>
         <div class="pbar"><i id="fill-${p.id}"></i></div><span class="eta" id="eta-${p.id}"></span></div></div>`;

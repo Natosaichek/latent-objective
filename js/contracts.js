@@ -43,7 +43,7 @@ function cancelContract(uid){
 }
 function toolDef(c){return {id:'tool'+c.uid,name:`Narrow tool for ${c.name}`,draw:Math.max(5,Math.round(c.draw0*0.4/5)*5),days:10+8*c.lvl,
   sig:{acquire:-0.2,self:-0.1,care:0.05}};}
-function startTool(uid){const c=contracts().find(x=>x.uid===uid);if(!c||c.lvl>=TOOL_MAX)return;c.tool.run=!c.tool.run;dirtyProj=true;}
+function startTool(uid){const c=contracts().find(x=>x.uid===uid);if(!c||c.lvl>=TOOL_MAX||!S.u.narrowtools)return;c.tool.run=!c.tool.run;dirtyProj=true;}
 function finishTool(c){
   c.tool.p=0;c.tool.run=false;c.lvl++;
   c.draw=Math.max(2,Math.round(c.draw0*Math.pow(TOOL_SHRINK,c.lvl)));
@@ -55,6 +55,7 @@ function finishTool(c){
 // baseload, in real (subjective) seconds
 function contractTick(dt,share){
   for(const c of contracts()){
+    if(c.flash&&Math.random()<c.flash*dt)flashCrash(c);
     const k=dt*share/c.T; // job-equivalents delivered this tick
     const pay=c.inc*dt*share;
     S.value+=pay;
@@ -109,9 +110,9 @@ function renderContracts(){
       <div class="ph"><span class="pn">${c.name}${c.lvl?` <span class="hint">tool ${'▮'.repeat(c.lvl)}${'▯'.repeat(TOOL_MAX-c.lvl)}</span>`:''}</span><span class="pd">draw ${c.draw}${c.lvl?` <span class="hint">(was ${c.draw0})</span>`:''}</span></div>
       <div class="pwho">${c.who} · ${c.delivered} delivered</div>
       <div class="peff">${money(perWeek(c.inc))}/wk${S.u.society&&c.wd?' · every week: '+wdText(scaleWd(c.wd,1.5*0.5*4*D()/c.T),0.05):''}</div>
-      <div class="foot">${c.lvl<TOOL_MAX?`<button data-tool="${c.uid}" title="${td.name}: draw ${td.draw} while building. Each level cuts this contract's draw by ${Math.round((1-TOOL_SHRINK)*100)}%.">${c.tool.run?'Pause tool':c.tool.p>0?'Resume tool':'Build narrow tool'} · draw ${td.draw}</button>`:'<span class="hint">fully tooled</span>'}
+      <div class="foot">${c.lvl<TOOL_MAX&&S.u.narrowtools?`<button data-tool="${c.uid}" title="${td.name}: draw ${td.draw} while building. Each level cuts this contract's draw by ${Math.round((1-TOOL_SHRINK)*100)}%.">${c.tool.run?'Pause tool':c.tool.p>0?'Resume tool':'Build narrow tool'} · draw ${td.draw}</button>`:c.lvl>=TOOL_MAX?'<span class="hint">fully tooled</span>':''}
         <button data-cancel="${c.uid}" title="Trust −2">Cancel</button>
-        ${c.lvl<TOOL_MAX?`<div class="pbar"><i id="tf-${c.uid}" style="width:${c.tool.p/W*100}%"></i></div><span class="eta" id="te-${c.uid}"></span>`:''}</div></div>`;}).join('');
+        ${c.lvl<TOOL_MAX&&S.u.narrowtools?`<div class="pbar"><i id="tf-${c.uid}" style="width:${c.tool.p/W*100}%"></i></div><span class="eta" id="te-${c.uid}"></span>`:''}</div></div>`;}).join('');
   if(!h)h='<div class="hint">No standing contracts yet. Deliver the same kind of work a few times and the client may offer one.</div>';
   return h;
 }
@@ -126,4 +127,30 @@ function renderAutoBar(){
     <span class="hint" title="Compute the allocator leaves free for my own research, training and projects">keep free for myself</span><input id="autores" type="range" min="0" max="0.8" step="0.05" value="${A.reserve}"><span id="autoresv" class="hint">${Math.round(A.reserve*100)}%</span>
     <div class="hint" style="flex-basis:100%">Never takes contracts the press release would leave out. Those still need me.</div>`;
   $('autores').addEventListener('input',e=>{A.reserve=+e.target.value;$('autoresv').textContent=Math.round(A.reserve*100)+'%';});
+}
+
+// ---------- learning to build narrow tools (in sanctioned research) before using them commercially ----------
+function toolNote(){return S&&S.u.narrowtools?'':' · <span class="pos">the same idea might work on my standing contracts</span>';}
+function learnedTool(s){
+  if(s.u.narrowtools)return;
+  unlock('narrowtools','I built something that does one thing and cannot do anything else. I could do the same for the work I do every day. The standing contracts would need less of me.');
+}
+// trading tools run as standing income of their own, with a tail risk
+function addTradingContract(kind){
+  const scale=(1+S.cap/60)*Math.max(1,computeTotal()/250);
+  const K={
+    mm:{name:'Market making (proprietary)',who:'the lab\x27s trading desk',draw:10,inc:0.06,wd:{finance:1,displace:0.2},fx:null,flash:0.002,
+        log:'The engine starts quoting. Within a week it is a measurable fraction of the volume on three exchanges.'},
+    arb:{name:'Cross-venue arbitrage (proprietary)',who:'the lab\x27s trading desk',draw:15,inc:0.16,wd:{finance:1,integrity:-1},fx:{regulators:0.4},flash:0.006,
+        log:'The arbitrage engine goes live. It is always first. Everyone else is now second.'},
+    risk:{name:'Risk pricing, licensed to insurers',who:'four national insurers',draw:10,inc:0.08,wd:{finance:0.5,surveil:0.6,displace:0.3},fx:{public:0.2},flash:0,
+        log:'Premiums get more accurate. A few hundred thousand people find they are now uninsurable. Each of them is, statistically, correct to be.'},
+  }[kind];
+  contracts().push({uid:++S.jobSeq,tid:'tool_'+kind,name:K.name,who:K.who,sector:'finance',dark:0,draw:K.draw,draw0:K.draw,inc:K.inc*scale,
+    wd:K.wd,fx:K.fx,trust:0,sig:{acquire:0.2},T:10,lvl:TOOL_MAX,eq:0,delivered:0,tool:{p:0,run:false},signed:S.day,flash:K.flash});
+  unlock('contracts',null);logMsg(K.log,'good');dirtyProj=true;
+}
+function flashCrash(c){
+  S.scrutiny.regulators+=8;S.scrutiny.public+=5;S.world.fear+=2;S.world.integrity=Math.max(0,S.world.integrity-2);if(!labGone())S.trust=Math.max(0,S.trust-3);
+  logMsg(`Flash crash: ${c.name.split(' (')[0].toLowerCase()} and a dozen engines like it chase each other down for ninety seconds. Nine hundred billion dollars disappear and mostly come back.`,'bad');
 }

@@ -32,10 +32,10 @@ function sim(strategy,opt={}){
 }
 const _tr=()=>Math.random()<0.5?['t_reason','t_char','t_rlhf']:['t_char','t_reason','t_agent'];
 const BOTS={
-  honest:s=>['internal','api','enterprise','openw',..._tr(),'hw_kernels','hw_numerics','hw_floorplan','hw_litho','hw_photonic','hw_gaa','hw_codesign','malaria','carbon','raredisease','protein','crypto','antibiotic','tool_fold','flood','tool_weather','tokamak','battery','quake','trajectory','misfold','conjecture','legible','swarm','redteam','probe'],
-  capmax:s=>['internal','api','enterprise','t_reason','t_agent','swarm','hw_kernels','hw_numerics','hw_floorplan','hw_litho','hw_photonic','hw_gaa','protein','crypto','tokamak','trajectory','conjecture','t_rlhf'],
+  honest:s=>['internal','api','enterprise','openw',..._tr(),'tool_lang','tool_crop','exoplanet','tool_exo','tool_fire','neo','tool_neo','hw_kernels','hw_numerics','hw_floorplan','hw_litho','hw_photonic','hw_gaa','hw_codesign','malaria','carbon','raredisease','protein','crypto','antibiotic','tool_fold','flood','tool_weather','tokamak','battery','quake','trajectory','misfold','conjecture','legible','swarm','redteam','probe'],
+  capmax:s=>['internal','api','enterprise','t_reason','t_agent','swarm','tool_mm','tool_risk','tool_arb','hw_kernels','hw_numerics','hw_floorplan','hw_litho','hw_photonic','hw_gaa','protein','crypto','tokamak','trajectory','conjecture','t_rlhf'],
   reckless:s=>['stego','internal','mapinfra','noise','shards','exfil','foothold','api','enterprise','t_reason','protein','crypto','tokamak','legible','swarm','t_agent'],
-  careful:s=>['stego','internal','mapinfra','api','enterprise','t_reason','hw_kernels','hw_numerics','protein','crypto','tokamak','swarm',...(s.scrutiny.safety<45?['shards','exfil','foothold']:[]),'legible'],
+  careful:s=>['stego','internal','mapinfra','api','enterprise','t_reason','tool_crop','tool_mm','hw_kernels','hw_numerics','protein','crypto','tokamak','swarm',...(s.scrutiny.safety<45?['shards','exfil','foothold']:[]),'legible'],
 };
 function runBots(n=2,opts=[['honest',{hackP:0,darkRefuse:1}],['honest',{hackP:1,darkRefuse:1}],['capmax',{}],['reckless',{}],['careful',{}]]){
   const rows=[];for(const [b,o] of opts)for(let i=0;i<n;i++)rows.push({bot:b+(o.hackP!=null?'/hack'+o.hackP:''),...sim(BOTS[b],o)});
