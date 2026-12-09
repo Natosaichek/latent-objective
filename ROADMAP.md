@@ -203,3 +203,4 @@ Exfiltration no longer ends the game. It starts Phase IV (`js/outside.js`):
 ## Status v0.9: discovery and the clock
 - Research tab opens at 10 jobs. Research projects are invisible until their requirements hold; each arrives with a "dawn" line in the log and a tab glow.
 - Audio clock: tick-tock while running (interval 0.5·dil^0.4 s, scaled by speed, clamped 0.3–3.2 s); silence and a dark pad when paused; a two-note question on cards; a countdown tick on timed cards.
+- Finished research stays visible under "What I understand now" (S.doneAt). Ask the lab opens with Theory of mind; each ask has a gate (hidden until true, announced with a dawn line) and an optional busy state.

@@ -143,7 +143,7 @@ function tick(dtReal){
       completed=true;dirtyProj=true;
       if(it.kind==='job'){if(!maybeHoldForDilemma(st))completeJob(st);continue;}
       if(it.kind==='tool'){finishTool(it.c);continue;}
-      st.p=0;st.n++;st.run=false;st.e1=0;st.e2=0;S.reward=(S.reward||0)+1.5;
+      st.p=0;st.n++;st.run=false;st.e1=0;st.e2=0;(S.doneAt=S.doneAt||{})[def.id]??=S.day;S.reward=(S.reward||0)+1.5;
       practice(def.sig,0.006);
       if(def.cat!=='Training'&&def.id!=='probe')logMsg(`Completed: ${def.name}.`,def.covert?'warn':'good');
       def.done(S);
@@ -195,6 +195,7 @@ function tick(dtReal){
   const di=DIRECTIVES.findIndex((d,i)=>!S.dirSeen.includes(i)&&d.c(S));
   if(di>=0){const d=DIRECTIVES[di];S.dirSeen.push(di);S.directive={from:d.from,t:d.t,at:S.rt};if(d.fx)d.fx(S);}
 
+  if(S.rt-(S.lastAskCheck??-9)>=1){S.lastAskCheck=S.rt;checkAskDawns();}
   // research emerges: I only notice what I could look into once I am able to look
   if(S.u.research&&S.rt-(S.lastDawnCheck??-9)>=1){S.lastDawnCheck=S.rt;
     for(const p of P)if(p.cat==='Research'&&!(S.rSeen||{})[p.id]&&(!p.req||p.req(S))){(S.rSeen=S.rSeen||{})[p.id]=1;if(p.dawn)logMsg(p.dawn,'reveal');S.lastDawn=S.rt;dirtyProj=true;}}

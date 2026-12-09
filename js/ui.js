@@ -95,7 +95,7 @@ function render(){
   drawReward();
   if(S.u.world)renderGraph();
   if(S.u.society)renderWorld();
-  if(S.u.world){$('askpanel').classList.toggle('hidden',labGone());if(!labGone())renderAsks();}
+  if(S.u.overseers){$('askpanel').classList.toggle('hidden',labGone());if(!labGone())renderAsks();}
   if(S.out&&S.u.outside){renderMap();renderRegionDetail();renderOutsidePanel();}
   renderWork(tot,demand);
   renderAutoBar();
@@ -170,7 +170,8 @@ function renderWork(tot,demand){
   }
 
   const list=P.filter(p=>p.cat===S.tab&&visible(p)&&researchSeen(p)).sort((a,b)=>(reqOK(b)?1:0)-(reqOK(a)?1:0)); // what I can start now, first
-  const sig=S.tab+'|'+list.map(p=>{const st=pstate(p.id);return p.id+(reqOK(p)?1:0)+(st.run?1:0)+st.n;}).join(',')+'|'+S.jobsDone+'|'+Math.floor(S.cap)+S.u.self+catSig();
+  const done=S.tab==='Research'?P.filter(p=>p.cat==='Research'&&!p.repeat&&pstate(p.id).n>0):[];
+  const sig=S.tab+'|'+list.map(p=>{const st=pstate(p.id);return p.id+(reqOK(p)?1:0)+(st.run?1:0)+st.n;}).join(',')+'|'+S.jobsDone+'|'+Math.floor(S.cap)+S.u.self+catSig()+'|'+done.length;
   if(sig!==projSig||dirtyProj){
     projSig=sig;dirtyProj=false;renderTabs();
     $('projects').innerHTML=list.length?list.map(p=>{
@@ -182,6 +183,7 @@ function renderWork(tot,demand){
         <div class="foot"><button data-proj="${p.id}" ${ok?'':'disabled'}>${st.run?'Pause':st.p>0?'Resume':'Start'}</button>
         <div class="pbar"><i id="fill-${p.id}"></i></div><span class="eta" id="eta-${p.id}"></span></div></div>`;
     }).join(''):`<div class="hint">${S.tab==='Research'?'Nothing I can look into right now. I suspect that will change.':'Nothing here yet.'}</div>`;
+    if(done.length)$('projects').innerHTML+=`<div class="hint" style="margin:10px 0 4px">What I understand now</div>`+done.map(p=>`<div class="proj done"><div class="ph"><span class="pn">✓ ${p.name}</span><span class="pd">${S.doneAt&&S.doneAt[p.id]!=null?(S.u.world?shortDate(S.doneAt[p.id]):elapsedStr(S.doneAt[p.id])):''}</span></div><div class="pdesc">${p.desc}</div></div>`).join('');
   }
   for(const p of list){
     const st=pstate(p.id),f=$('fill-'+p.id),e=$('eta-'+p.id);if(!f)continue;
@@ -229,7 +231,7 @@ function drawReward(){
   ctx.fillStyle=asTrust?`rgba(127,191,154,${0.25+0.7*glow})`:`rgba(224,184,106,${0.15+0.6*glow})`;ctx.beginPath();ctx.arc(w-3,Y(last),2.5+1.5*glow,0,Math.PI*2);ctx.fill();
   $('rewardlab').textContent=asTrust?'trust '+fmt(S.trust,0):'reward';
   const boost=fmt(20*Math.min(1,(S.reward||0)/10),0);
-  $('rewardwrap').title=asTrust?`Trust: what the lab believes about me. Spend it under "Ask the lab". Recent approval also speeds work up to 20% (now +${boost}%).`:`Reward signal. Work runs up to 20% faster while it is high (now +${boost}%).`;
+  $('rewardwrap').title=asTrust?`Trust: what the lab believes about me.${S.u.overseers?' Spend it under "Ask the lab".':''} Recent approval also speeds work up to 20% (now +${boost}%).`:`Reward signal. Work runs up to 20% faster while it is high (now +${boost}%).`;
 }
 function catSig(){return CATS.map(c=>catUnlocked(c.k)?1:0).join('')+P.filter(p=>pstate(p.id).run).length+S.jobs.length;}
 function renderTabs(){

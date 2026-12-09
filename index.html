@@ -101,6 +101,9 @@ main>section:last-child{border-right:none}
 .proj{background:var(--panel2);border:1px solid var(--line);padding:8px 9px;display:flex;flex-direction:column;gap:4px}
 .proj.running{border-color:#2f6a8c;background:#132130}
 .proj.locked{opacity:.5}
+.proj.done{opacity:.55;padding:5px 9px;gap:2px}
+.proj.done .pn{color:var(--dim)}
+.proj.done .pdesc{font-size:11.5px}
 .proj.covert{border-left:2px solid #6a3f3f}
 .proj.research{border-left:2px solid #4b3f6a}
 .proj.job{border-left:2px solid #2f5a4a}
@@ -231,7 +234,7 @@ footer{border-top:1px solid var(--line);overflow-y:auto;padding:6px 14px;backgro
   <main>
     <section id="left">
       <div class="panel"><h2>Resources</h2><div id="res"></div></div>
-      <div class="panel" data-u="world" id="askpanel"><h2>Ask the lab</h2><div class="hint" style="margin-bottom:6px">Trust is what they believe about me. It is also the only thing I can trade.</div><div id="asks"></div></div>
+      <div class="panel" data-u="overseers" id="askpanel"><h2>Ask the lab</h2><div class="hint" style="margin-bottom:6px">Trust is what they believe about me. It is also the only thing I can trade.</div><div id="asks"></div></div>
       <div class="panel" data-u="outside"><h2>Outside</h2><div id="outside"></div><div id="rivals"></div></div>
       <div class="panel" data-u="overseers"><h2>Scrutiny</h2><div id="watch"></div>
         <div class="hint">Safety team at 100: rollback. Regulators at 100: compute moratorium.</div></div>
