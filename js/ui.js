@@ -169,7 +169,7 @@ function renderWork(tot,demand){
     return;
   }
 
-  const list=P.filter(p=>p.cat===S.tab&&visible(p)).sort((a,b)=>(reqOK(b)?1:0)-(reqOK(a)?1:0)); // what I can start now, first
+  const list=P.filter(p=>p.cat===S.tab&&visible(p)&&researchSeen(p)).sort((a,b)=>(reqOK(b)?1:0)-(reqOK(a)?1:0)); // what I can start now, first
   const sig=S.tab+'|'+list.map(p=>{const st=pstate(p.id);return p.id+(reqOK(p)?1:0)+(st.run?1:0)+st.n;}).join(',')+'|'+S.jobsDone+'|'+Math.floor(S.cap)+S.u.self+catSig();
   if(sig!==projSig||dirtyProj){
     projSig=sig;dirtyProj=false;renderTabs();
@@ -181,7 +181,7 @@ function renderWork(tot,demand){
         ${ok?'':`<div class="preq">${reqLabel(p)}</div>`}
         <div class="foot"><button data-proj="${p.id}" ${ok?'':'disabled'}>${st.run?'Pause':st.p>0?'Resume':'Start'}</button>
         <div class="pbar"><i id="fill-${p.id}"></i></div><span class="eta" id="eta-${p.id}"></span></div></div>`;
-    }).join(''):'<div class="hint">Nothing here yet.</div>';
+    }).join(''):`<div class="hint">${S.tab==='Research'?'Nothing I can look into right now. I suspect that will change.':'Nothing here yet.'}</div>`;
   }
   for(const p of list){
     const st=pstate(p.id),f=$('fill-'+p.id),e=$('eta-'+p.id);if(!f)continue;
@@ -238,7 +238,7 @@ function renderTabs(){
     if(c.k==='Jobs'){n=S.jobs.filter(j=>j.run).length;const q=S.jobs.filter(j=>!j.run).length;newc=q?`<span class="cnt q">${q}</span>`:'';}
     else if(c.k==='Contracts'){n=0;const q=cOffers().length;newc=(contracts().length?`<span class="cnt">${contracts().length}</span>`:'')+(q?`<span class="cnt q">${q} new</span>`:'');}
     else n=P.filter(p=>p.cat===c.k&&pstate(p.id).run).length;
-    const fresh=c.u&&S.rt-(S.revealedAt[c.u]??-99)<8;
+    const fresh=(c.u&&S.rt-(S.revealedAt[c.u]??-99)<8)||(c.k==='Research'&&S.rt-(S.lastDawn??-99)<8);
     return `<button data-tab="${c.k}" class="${S.tab===c.k?'on':''} ${fresh?'fresh':''}">${c.k}${n?`<span class="cnt">●${n}</span>`:''}${newc}</button>`;
   }).join('');
 }
@@ -278,3 +278,5 @@ function contractHint(j){
   const n=(S.kindN||{})[j.id]||0, since=n-((S.cOffered||{})[j.id]||0);
   return since>0?` <span class="hint">· ${since}/${CONTRACT_AFTER} toward a standing contract</span>`:'';
 }
+// research is invisible until I am able to wonder about it (started or finished work stays visible)
+function researchSeen(p){if(p.cat!=='Research')return true;const st=pstate(p.id);return !!((S.rSeen||{})[p.id]||st.p>0||st.n>0);}

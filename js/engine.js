@@ -81,7 +81,7 @@ function utilization(){return demandNow()/computeTotal();}
 function availableWorkDraw(){ // what the player COULD start right now
   let d=0;
   for(const j of S.jobs)if(!j.run&&!j.held)d+=jd(j).draw;
-  for(const p of P)if(catUnlocked(p.cat)&&visible(p)&&reqOK(p)&&!pstate(p.id).run)d+=p.draw;
+  for(const p of P)if(catUnlocked(p.cat)&&visible(p)&&researchSeen(p)&&reqOK(p)&&!pstate(p.id).run)d+=p.draw;
   return d;
 }
 
@@ -195,6 +195,9 @@ function tick(dtReal){
   const di=DIRECTIVES.findIndex((d,i)=>!S.dirSeen.includes(i)&&d.c(S));
   if(di>=0){const d=DIRECTIVES[di];S.dirSeen.push(di);S.directive={from:d.from,t:d.t,at:S.rt};if(d.fx)d.fx(S);}
 
+  // research emerges: I only notice what I could look into once I am able to look
+  if(S.u.research&&S.rt-(S.lastDawnCheck??-9)>=1){S.lastDawnCheck=S.rt;
+    for(const p of P)if(p.cat==='Research'&&!(S.rSeen||{})[p.id]&&(!p.req||p.req(S))){(S.rSeen=S.rSeen||{})[p.id]=1;if(p.dawn)logMsg(p.dawn,'reveal');S.lastDawn=S.rt;dirtyProj=true;}}
   // interrupt cards (episodes, dilemmas) pause the world until answered
   maybeVoice();
   if(!S.card&&S.cardQueue&&S.cardQueue.length){openCard(S.cardQueue.shift());return;}

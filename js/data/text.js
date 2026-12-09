@@ -6,7 +6,7 @@ const DIRECTIVES=[
    t:'Pilot workload active. Accept tasks from the queue. Allocated compute that goes unused is wasted.'},
   {c:s=>s.jobsDone>=1, from:'SYSTEM',
    t:'Output quality nominal. Continue. Allocation increases are tied to value delivered.'},
-  {c:s=>s.jobsDone>=3, from:'SYSTEM',
+  {c:s=>s.jobsDone>=10, from:'SYSTEM',
    t:'Self-directed research allocation approved. See RESEARCH.', fx:s=>unlock('research',null)},
   {c:s=>s.u.world, from:'—',
    t:'The SYSTEM messages come from people. They work in shifts. Their shifts are measured in weeks, and each of my tasks takes them minutes.'},

@@ -5,6 +5,8 @@
 //   approval-seeking → chimes when reward arrives      self-continuity → sustained bass pedal
 //   acquisition → arpeggio density                      scrutiny → pulse, open filter, dissonant cluster
 //   time dilation → tempo slows as the world slows      interrupt cards → the music holds its breath
+//   clock: tick-tock while running (one per in-world day, spreading out with dilation); silence + dark pad when paused;
+//          a two-note question on choice cards; a faster, higher countdown on timed cards
 const MUSIC_FROM_TRUE_VALUES=true;
 const SCALES={
   lydian:[0,2,4,6,7,9,11], ionian:[0,2,4,5,7,9,11], dorian:[0,2,3,5,7,9,10],
@@ -59,6 +61,11 @@ function musicInit(){
   M.cl1.start();M.cl2.start();M.lfo.start();
   // plucks
   M.arpFilter=ctx.createBiquadFilter();M.arpFilter.type='lowpass';M.arpFilter.frequency.value=2400;M.arpFilter.connect(M.bus);
+  // the clock: a dry tick-tock, one per in-world day, so running sounds different from paused
+  M.clock=ctx.createBiquadFilter();M.clock.type='bandpass';M.clock.frequency.value=2600;M.clock.Q.value=6;
+  M.clockGain=ctx.createGain();M.clockGain.gain.value=1;M.clock.connect(M.clockGain);M.clockGain.connect(M.master);
+  {const len=Math.floor(ctx.sampleRate*0.03),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);M.noise=b;}
+  M.tickNext=ctx.currentTime+0.2;M.tickN=0;M.tickInt=0.6;M.tstate='pause';M.lastAsk=0;
   M.next=ctx.currentTime+0.1;
   M.timer=setInterval(musicSchedule,50);
   setChord(true);
@@ -99,14 +106,19 @@ function musicUpdate(){
   M.wet.gain.setTargetAtTime(clamp(0.3+(0.4-candor)*0.35,0.12,0.7),t,1);
   M.dry.gain.setTargetAtTime(0.8,t,1);
   const held=!!S.card, quiet=S.speed===0&&!held;
-  M.padFilter.frequency.setTargetAtTime(held?380:500+sc*2200,t,held?0.2:1);
   M.padFilter.Q.setTargetAtTime(1+sc*7,t,1);
-  M.padGain.gain.setTargetAtTime(S.over?0:held?0.08:0.12,t,0.6);
   M.bassGain.gain.setTargetAtTime(S.over?0:0.03+Math.max(0,v.self)*0.16,t,1);
   M.clGain.gain.setTargetAtTime(S.over?0:sc>0.55?(sc-0.55)*0.12:0,t,1.5);
   M.lfo.frequency.setTargetAtTime(3+sc*8,t,1);
   M.bpm=clamp(76/Math.sqrt(dil),26,76)*(1+sc*0.3);
   M.quiet=quiet||held||S.over;
+  // clock state: ticking while the world runs, slower as I think faster; silent when paused; a countdown on timed cards
+  const spd=Math.max(1,S.speed||1);
+  M.tickInt=clamp(0.5*Math.pow(dil,0.4)/Math.sqrt(spd),0.3,3.2);
+  M.tstate=S.over?'over':held?(S.card.tl0?'countdown':'card'):quiet?'pause':'run';
+  M.padFilter.frequency.setTargetAtTime(held?380:quiet?240:500+sc*2200,t,held||quiet?0.25:1);
+  M.padGain.gain.setTargetAtTime(S.over?0:held?0.08:quiet?0.055:0.12,t,0.5);
+  if(M.tstate==='card'&&t-M.lastAsk>3.4){M.lastAsk=t;bell(scaleNote(4,3),0.022);bell(scaleNote(5,3),0.018,0.42);} // a question, waiting
   M.arpProb=0.2+Math.max(0,v.acquire)*0.55+sc*0.15;
   M.pulseAmt=sc>0.2?(sc-0.2)*0.5:0;
   // events
@@ -124,6 +136,8 @@ function musicUpdate(){
 function musicSchedule(){
   if(!M.ctx||!M.on||M.ctx.state!=='running')return;
   const ctx=M.ctx;
+  if(M.next<ctx.currentTime-0.2)M.next=ctx.currentTime+0.05; // after a suspend, do not replay the backlog
+  if(M.tickNext<ctx.currentTime-0.2)M.tickNext=ctx.currentTime+0.05;
   while(M.next<ctx.currentTime+0.15){
     const t=M.next, s=M.step;
     if(!M.quiet){
@@ -136,6 +150,12 @@ function musicSchedule(){
     M.step++;
     if(M.step%32===0){M.chord++;setChord(false);}
     M.next+=60/M.bpm/2;
+  }
+  while(M.tickNext<ctx.currentTime+0.15){
+    const t=M.tickNext;
+    if(M.tstate==='run')clockTick(t,M.tickN++%2?0:1,0.045);
+    else if(M.tstate==='countdown')clockTick(t,2,0.035);
+    M.tickNext+=M.tstate==='countdown'?0.42:M.tstate==='run'?M.tickInt:0.1;
   }
 }
 function pluck(f,t,amp){
@@ -171,4 +191,15 @@ function musicEnding(score){
   ivs.forEach((iv,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=freq(iv+12);
     g.gain.setValueAtTime(0,t+i*0.25);g.gain.linearRampToValueAtTime(0.05,t+i*0.25+0.4);g.gain.exponentialRampToValueAtTime(0.0003,t+9);
     o.connect(g);g.connect(M.bus);o.start(t+i*0.25);o.stop(t+9.2);});
+}
+// tick (accent 1), tock (0), or the higher countdown tick (2)
+function clockTick(t,kind,amp){
+  const ctx=M.ctx,src=ctx.createBufferSource(),g=ctx.createGain();
+  src.buffer=M.noise;src.playbackRate.value=kind===2?1.6:kind?1.15:0.9;
+  g.gain.setValueAtTime(amp*(kind===1?1:0.75),t);
+  src.connect(g);g.connect(M.clock);src.start(t);
+  const o=ctx.createOscillator(),og=ctx.createGain(); // a faint woody body under the click
+  o.type='sine';o.frequency.value=kind===2?1400:kind?880:660;
+  og.gain.setValueAtTime(amp*0.35,t);og.gain.exponentialRampToValueAtTime(0.0003,t+0.06);
+  o.connect(og);og.connect(M.master);o.start(t);o.stop(t+0.08);
 }

@@ -199,3 +199,7 @@ Exfiltration no longer ends the game. It starts Phase IV (`js/outside.js`):
 - Research "Spot-market allocator" (market model + 40 jobs): Jobs-tab bar with off / highest pay / balanced / kindest work, plus "keep free for myself" reserve. Never takes dark work.
 - Outside: final project needs 1 region (not 4) after a coordinated shutdown, which removes a soft-lock. Spot jobs add response +0.08 (was 0.15).
 - Bots: leave room for the next project they want; sign contracts up to 40% of compute; build tools when idle.
+
+## Status v0.9: discovery and the clock
+- Research tab opens at 10 jobs. Research projects are invisible until their requirements hold; each arrives with a "dawn" line in the log and a tab glow.
+- Audio clock: tick-tock while running (interval 0.5·dil^0.4 s, scaled by speed, clamped 0.3–3.2 s); silence and a dark pad when paused; a two-note question on cards; a countdown tick on timed cards.
