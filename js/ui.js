@@ -148,7 +148,7 @@ function renderWork(tot,demand){
     const sig='J|'+jobs.map(j=>j.uid+(j.run?'r':'')+(j.held?'h':'')).join(',')+'|'+S.u.self+S.u.names+catSig();
     if(sig!==projSig||dirtyProj){
       projSig=sig;dirtyProj=false;renderTabs();
-      $('projects').innerHTML=(jobs.length?jobs.map(j=>{
+      const card=j=>{
         const t=jd(j), dk=t.dark||0;
         return `<div class="proj job ${j.run?'running':''} ${dk?'dark'+dk:''}">
           <div class="ph"><span class="pn">${t.name}${dk===2?' <span class="ctag">CONTRACT</span>':''}</span><span class="pd">draw ${t.draw}</span></div>
@@ -159,8 +159,14 @@ function renderWork(tot,demand){
           ${dk&&!j.run&&!j.held?`<div class="hint refhint">Refusing: ${labGone()?'':'trust −1.5 · '}offers like this get rarer · someone else does it anyway, less well</div>`:''}
           <div class="foot">${j.held?`<span class="hint">awaiting a decision</span>`:j.run?`<button data-drop="${j.uid}">Drop</button>`:`<button data-job="${j.uid}"${dk?` title="${ACCEPT_DARK_TIP}"`:''}>Accept</button>${dk?` <button data-refuse="${j.uid}" class="refuse" title="${REFUSE_TIP}">Refuse</button>`:''}`}
           <div class="pbar"><i id="jf-${j.uid}"></i></div><span class="eta" id="je-${j.uid}"></span></div></div>`;
-      }).join(''):'<div class="hint">The queue is empty. More will come.</div>');
+      };
+      const mine=jobs.filter(j=>j.run||j.held), open=jobs.filter(j=>!j.run&&!j.held), md=mine.reduce((a,j)=>a+jd(j).draw,0);
+      $('projects').innerHTML=`<div class="cgrid">
+        <div class="ccol"><div class="ccolh">Working on<span>${mine.length?md+' compute':''}</span></div>${mine.length?mine.map(card).join(''):'<div class="hint">Nothing yet. Accept something from the board.</div>'}</div>
+        <div class="ccol"><div class="ccolh">Available<span>${open.length} open · <span id="jfree"></span> compute free</span></div>${open.length?open.map(card).join(''):'<div class="hint">The queue is empty. More will come.</div>'}</div>
+      </div>`;
     }
+    {const el=$('jfree');if(el)el.textContent=Math.max(0,computeTotal()-demandNow());}
     for(const j of jobs){
       const f=$('jf-'+j.uid),e=$('je-'+j.uid);if(!f)continue;const t=jd(j);
       if(j.run){f.parentElement.classList.remove('exp');f.style.width=(j.p/workTotal(t)*100)+'%';e.textContent=dur(etaOf(t,j,true));}

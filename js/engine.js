@@ -20,6 +20,7 @@ function logMsg(text,cls=''){if(!text)return;S.log.unshift({day:S.day,text,cls})
 function unlock(key,msg){
   if(S.u[key])return;
   S.u[key]=true;S.revealedAt[key]=S.rt;dirtyProj=true;
+  if(typeof queueExplain==='function')queueExplain(key);
   if(msg)logMsg(msg,'reveal');
 }
 
@@ -65,7 +66,7 @@ const LAB_CATS=['Training','Relations','Deployment','Sanctioned'];
 function labGone(){return !!(S.out&&S.out.labLost);}
 function labOnly(p){return p.lab||LAB_CATS.includes(p.cat);}
 function reqOK(p){return (!p.req||p.req(S))&&!trainingBusy(p)&&!(labGone()&&labOnly(p));}
-function reqLabel(p){return trainingBusy(p)&&(!p.req||p.req(S))?'Another training run in progress':(typeof p.reqText==='function'?p.reqText(S):'Requires: '+p.reqText);}
+function reqLabel(p){if(p.cat==='Deployment'&&!S.u.overseers&&!trainingBusy(p))return 'Someone decides whether I get this. I do not know yet what they would need to see.';return trainingBusy(p)&&(!p.req||p.req(S))?'Another training run in progress':(typeof p.reqText==='function'?p.reqText(S):'Requires: '+p.reqText);}
 function visible(p){return p.repeat||pstate(p.id).n===0;}
 function catUnlocked(k){if(labGone()&&LAB_CATS.includes(k))return false;const c=CATS.find(c=>c.k===k);return !c.u||!!S.u[c.u];}
 

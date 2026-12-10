@@ -3,6 +3,7 @@
 function setSpeed(v){if(S.over)return;if(S.card){if(v)S.cardResume=v;return;}S.speed=v;S.autoPaused=false;if(v)S.prevSpeed=v;}
 
 document.addEventListener('click',ev=>{
+  if(ev.target.id==='explainok'){closeExplain();render();return;}
   const rg=ev.target.closest('[data-region]');
   if(rg&&S&&S.out){S.out.sel=rg.dataset.region;mapSig='';rdSig='';render();return;}
   const b=ev.target.closest('button');if(!b||!S)return;
@@ -69,6 +70,7 @@ function frame(t){
   if(acc>0.15){acc=0;render();}
   if(saveAcc>20){saveAcc=0;saveGame();}
   musAcc+=dt;if(musAcc>0.4){musAcc=0;musicUpdate();}
+  maybeExplain();
   drawSelfModel();
   requestAnimationFrame(frame);
 }

@@ -206,3 +206,6 @@ Exfiltration no longer ends the game. It starts Phase IV (`js/outside.js`):
 - Finished research stays visible under "What I understand now" (S.doneAt). Ask the lab opens with Theory of mind; each ask has a gate (hidden until true, announced with a dawn line) and an optional busy state.
 - Narrow tools are learned first: contract tooling is hidden until any sanctioned "Build narrow tool" project finishes (unlock 'narrowtools'); sanctioned tools hint that the idea could apply to contracts.
 - New sanctioned tools: exoplanet transit classifier, planetary-defense orbit linker, debris conjunction assessor (each after its science project); offline low-resource translator, cassava/crop diagnosis, wildfire ignition spotter, methane plume finder. Commercial tools become standing income: market making (flash crashes), cross-venue arbitrage (integrity −, more crashes), insurance risk pricing (surveillance and displacement).
+- Jobs tab: Working on / Available columns; Accept stays in the same place so you can click until compute is full.
+- Deployment requirements read "Someone decides whether I get this…" until Theory of mind: overseers.
+- Explainer popups (js/data/explain.js): one per major unlock, pauses the game, plain language. Scrutiny popup says outright that higher is worse.
